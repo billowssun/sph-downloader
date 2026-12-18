@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+downloads/
+*.cookie
+yuanbao.cookie
+login-qr.png
+yb_qr_preview.png
+dist/
+视频号下载.app
+windows/bin/
+windows/obj/
