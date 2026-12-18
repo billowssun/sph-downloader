@@ -91,6 +91,6 @@ rm -rf "$(dirname "$ICONSET")"
 xattr -cr "$APP"
 codesign --force --sign - "$APP" >/dev/null
 mkdir -p "$ROOT/dist"
-ditto -c -k --keepParent "$APP" "$ROOT/dist/视频号下载-macOS.zip"
+ditto -c -k --keepParent "$APP" "$ROOT/dist/sph-downloader-macOS.zip"
 echo "已生成：$APP"
-echo "已生成：$ROOT/dist/视频号下载-macOS.zip"
+echo "已生成：$ROOT/dist/sph-downloader-macOS.zip"

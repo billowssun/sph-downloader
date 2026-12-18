@@ -2,7 +2,7 @@
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $Stage = Join-Path $Root "dist\视频号下载-Windows"
-$Zip = Join-Path $Root "dist\视频号下载-Windows.zip"
+$Zip = Join-Path $Root "dist\sph-downloader-Windows.zip"
 
 if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null

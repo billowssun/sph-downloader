@@ -29,8 +29,8 @@ python3 sph.py login --file 已有的cookie文件
 
 两个安装包都是软件自己的窗口，不会跳进浏览器。
 
-- macOS：解压 `视频号下载-macOS.zip`，双击 `视频号下载.app`。关掉窗口或按 Command-Q 即退出。视频在 `~/Movies/视频号下载`。
-- Windows：解压 `视频号下载-Windows.zip`，双击 `视频号下载.exe`。关掉窗口即退出。视频在「视频」文件夹里的「视频号下载」。需要已安装 [WebView2 运行库](https://developer.microsoft.com/microsoft-edge/webview2/)（Windows 11 的 Edge 一般已经带了）。
+- macOS：解压 `sph-downloader-macOS.zip`，双击 `视频号下载.app`。关掉窗口或按 Command-Q 即退出。视频在 `~/Movies/视频号下载`。
+- Windows：解压 `sph-downloader-Windows.zip`，双击 `视频号下载.exe`。关掉窗口即退出。视频在「视频」文件夹里的「视频号下载」。需要已安装 [WebView2 运行库](https://developer.microsoft.com/microsoft-edge/webview2/)（Windows 11 的 Edge 一般已经带了）。
 
 两边都需要本机的 Python 3 和 Google Chrome。登录态和下载的视频只留在你的电脑上，不会进这个仓库。
 
