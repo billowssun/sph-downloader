@@ -1,0 +1,62 @@
+name: release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release v1.0.0]'))
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 打包 macOS 应用
+        run: bash scripts/build_mac_app.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/视频号下载-macOS.zip
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release v1.0.0]'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: 打包 Windows 应用
+        run: pwsh -File scripts/build_windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/视频号下载-Windows.zip
+
+  publish:
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: 发布到 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v1.0.0"
+          fi
+          gh release create "${TAG}" dist/*.zip \
+            --target "${GITHUB_SHA}" \
+            --title "${TAG}" \
+            --notes "macOS 与 Windows 的窗口安装包。解压后双击「视频号下载」。窗口在软件自己里面打开，不会跳到浏览器。视频分别保存在「影片」或「视频」文件夹里的「视频号下载」。本机需要 Python 3 和 Google Chrome。Windows 还需要 Microsoft Edge WebView2 运行库。"
