@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视频号下载</title>
+  <style>
+    :root {
+      --bg: #f3f0ea;
+      --card: rgba(255, 252, 248, 0.92);
+      --ink: #1a1814;
+      --muted: #6f6a62;
+      --line: rgba(26, 24, 20, 0.1);
+      --accent: #1a1814;
+      --accent-ink: #f6f3ee;
+      --danger: #9a3b32;
+      --sage: #1f6a52;
+      --shadow: 0 24px 60px rgba(48, 36, 18, 0.07);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 16px/1.55 "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+      background:
+        radial-gradient(900px 420px at 12% -10%, rgba(255, 255, 255, 0.9), transparent 60%),
+        radial-gradient(700px 380px at 100% 0%, rgba(226, 214, 196, 0.55), transparent 55%),
+        var(--bg);
+    }
+    ::selection { background: #e6dccb; }
+    main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 80px; }
+    header { max-width: 640px; margin-bottom: 28px; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+    }
+    .kicker::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 0 4px rgba(31, 106, 82, 0.12);
+    }
+    h1 {
+      margin: 0;
+      font-family: "Songti SC", "Noto Serif SC", "Songti TC", serif;
+      font-size: 46px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .sub { color: var(--muted); margin: 12px 0 0; max-width: 38em; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .primary { display: grid; gap: 18px; }
+    label { display: block; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 8px; }
+    textarea, select {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 14px 14px;
+      font: inherit;
+      color: inherit;
+      background: #f7f3ed;
+      outline: none;
+    }
+    textarea { min-height: 128px; resize: vertical; line-height: 1.55; }
+    textarea:focus, select:focus { border-color: rgba(26, 24, 20, 0.28); background: #fff; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: end;
+      margin-top: 14px;
+    }
+    .quality { min-width: 0; }
+    .actions label { margin-bottom: 6px; }
+    .actions select { width: 220px; padding: 11px 12px; }
+    .action-buttons { display: flex; gap: 8px; margin-left: auto; }
+    button, a.button {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font: inherit;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    button:hover, a.button:hover { transform: translateY(-1px); }
+    button.ghost, a.button.ghost {
+      background: transparent;
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    button.ghost:hover, a.button.ghost:hover { background: rgba(255, 255, 255, 0.7); }
+    button:disabled { opacity: 0.45; cursor: default; transform: none; }
+    button:focus-visible, a.button:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid rgba(26, 24, 20, 0.35);
+      outline-offset: 2px;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-head h2, #result .meta h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #efe8de;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .chip.on { background: #e4f3ec; color: var(--sage); }
+    .muted { color: var(--muted); font-size: 14px; }
+    .login .muted { margin: 12px 0 0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    #qr-msg, #cookie-msg { min-height: 1.2em; }
+    .qr-box {
+      display: none;
+      width: min(100%, 232px);
+      margin: 16px auto 0;
+      padding: 12px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .qr-box.show { display: block; }
+    img.qr { width: 100%; height: auto; display: block; background: #fff; }
+    details { margin-top: 16px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    details textarea { min-height: 88px; margin-top: 8px; }
+    #result { min-height: 220px; }
+    .empty {
+      margin: 28px 0;
+      color: var(--muted);
+      text-align: center;
+    }
+    .err { color: var(--danger); white-space: pre-wrap; }
+    .stage {
+      display: flex;
+      justify-content: center;
+      margin: -20px -20px 18px;
+      background: #12110f;
+      border-radius: 22px 22px 0 0;
+      overflow: hidden;
+    }
+    video.player, img.cover {
+      width: auto;
+      max-width: 100%;
+      max-height: 72vh;
+      height: auto;
+      object-fit: contain;
+      background: #12110f;
+      display: block;
+    }
+    .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    img.shot {
+      width: 100%;
+      height: 190px;
+      object-fit: contain;
+      background: #12110f;
+      border-radius: 12px;
+      display: block;
+    }
+    .meta h2 { margin-top: 2px; font-size: 22px; line-height: 1.35; }
+    .author { margin: 6px 0 0; }
+    .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .stat {
+      min-width: 72px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #f6f2eb;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .stat strong {
+      display: block;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .file-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .bar { height: 4px; border-radius: 999px; background: #efe7dc; overflow: hidden; margin-top: 12px; }
+    .bar > div { height: 100%; background: var(--ink); }
+    a { color: inherit; }
+    @media (max-width: 860px) {
+      main { padding: 28px 16px 56px; }
+      h1 { font-size: 36px; }
+      .layout { grid-template-columns: 1fr; }
+      .actions { flex-wrap: wrap; }
+      .actions select, .quality { width: 100%; }
+      .action-buttons { width: 100%; margin-left: 0; }
+      .action-buttons button { flex: 1; }
+      .stage { margin-left: -16px; margin-right: -16px; border-radius: 18px 18px 0 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">只在这台电脑</p>
+    <h1>视频号下载</h1>
+    <p class="sub">贴上分享链接或整段分享文字。能播放的视频会直接出现在下面，文件保存在本机。</p>
+    <p id="save-dir" class="sub"></p>
+  </header>
+
+  <div class="layout">
+    <div class="primary">
+      <section class="panel">
+        <label for="link">分享链接</label>
+        <textarea id="link" placeholder="https://weixin.qq.com/sph/……&#10;也可以直接粘贴微信里复制出来的整段文字"></textarea>
+        <div class="actions">
+          <div class="quality">
+            <label for="quality">清晰度</label>
+            <select id="quality">
+              <option value="h264" selected>H.264，浏览器能播</option>
+              <option value="h265">H.265，文件更小</option>
+            </select>
+          </div>
+          <div class="action-buttons">
+            <button id="preview" class="ghost" type="button">只看信息</button>
+            <button id="download" type="button">下载</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result" class="panel">
+        <p class="empty">解析结果会显示在这里。</p>
+      </section>
+    </div>
+
+    <aside class="panel login">
+      <div class="panel-head">
+        <h2>元宝登录</h2>
+        <span id="cookie-chip" class="chip">检查中</span>
+      </div>
+      <p class="muted">公开预览通常没有视频地址。用微信扫描页面上的二维码，确认后登录态自动保存。</p>
+      <div class="row">
+        <button id="qr-start" type="button">微信扫码登录</button>
+        <button id="clear-cookie" class="ghost" type="button">清除</button>
+      </div>
+      <p id="qr-msg" class="muted"></p>
+      <div id="qr-box" class="qr-box">
+        <img id="qr-img" class="qr" alt="微信登录二维码">
+      </div>
+      <p id="cookie-msg" class="muted"></p>
+      <details>
+        <summary>改为手动粘贴 Cookie</summary>
+        <p class="muted">在 yuanbao.tencent.com 登录后，从开发者工具复制 <code>hy_user</code> 和 <code>hy_token</code>，粘贴成一行。</p>
+        <label for="cookie">hy_user=…; hy_token=…</label>
+        <textarea id="cookie" spellcheck="false" placeholder="只保存在本机，不会显示在结果里"></textarea>
+        <div class="row">
+          <button id="save-cookie" type="button">保存登录态</button>
+        </div>
+      </details>
+    </aside>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function safeHttp(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return url;
+  } catch (err) {}
+  return "";
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  let payload = {};
+  try { payload = await response.json(); } catch (err) {}
+  if (!response.ok) {
+    const error = new Error(payload.error || payload.message || "请求失败");
+    error.payload = payload;
+    throw error;
+  }
+  return payload;
+}
+
+function renderStatus(status) {
+  const chip = $("cookie-chip");
+  chip.textContent = status.ready ? "已登录" : "未登录";
+  chip.classList.toggle("on", !!status.ready);
+  $("cookie-msg").textContent = status.ready
+    ? "登录态已写在本机，可以下载。"
+    : "还没有可用登录态。缺少：" + (status.missing || []).join("、");
+}
+
+function fileHref(file) {
+  return "/files/" + String(file.rel || "").split("/").map(encodeURIComponent).join("/");
+}
+
+function renderCard(meta, extra) {
+  const box = $("result");
+  box.replaceChildren();
+  const files = (extra && extra.files) || [];
+  const video = files.find((file) => file.kind === "video" && /\.mp4$/i.test(file.name || ""));
+  const coverFile = files.find((file) => file.kind === "cover");
+  const images = files.filter((file) => file.kind === "image");
+  const poster = coverFile ? fileHref(coverFile) : (meta && safeHttp(meta.cover_url));
+
+  if (!meta && !video && !images.length) {
+    const p = document.createElement("p");
+    p.className = extra && extra.error ? "err" : "empty";
+    p.textContent = (extra && extra.text) || "解析结果会显示在这里。";
+    box.appendChild(p);
+    appendBar(box, extra);
+    return;
+  }
+
+  if (video) {
+    const stage = document.createElement("div");
+    stage.className = "stage";
+    const player = document.createElement("video");
+    player.className = "player";
+    player.controls = true;
+    player.playsInline = true;
+    player.preload = "metadata";
+    player.src = fileHref(video);
+    if (poster) player.poster = poster;
+    stage.appendChild(player);
+    box.appendChild(stage);
+    if (meta && meta.video_codec === "h265") {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "这是 H.265，有的浏览器播不了。播不了就点下面的下载。";
+      box.appendChild(note);
+    }
+  } else if (images.length) {
+    const grid = document.createElement("div");
+    grid.className = "shots";
+    images.forEach((file) => {
+      const img = document.createElement("img");
+      img.className = "shot";
+      img.alt = "";
+      img.src = fileHref(file);
+      grid.appendChild(img);
+    });
+    box.appendChild(grid);
+  } else if (poster) {
+    const stage = document.createElement("div");
+    stage.className = "stage";
+    const img = document.createElement("img");
+    img.className = "cover";
+    img.alt = "";
+    img.src = poster;
+    stage.appendChild(img);
+    box.appendChild(stage);
+  }
+
+  if (meta) {
+    const wrap = document.createElement("div");
+    wrap.className = "meta";
+    const title = document.createElement("h2");
+    title.textContent = meta.title || "无文案";
+    wrap.appendChild(title);
+    const author = document.createElement("p");
+    author.className = "muted author";
+    author.textContent = meta.author || "未知作者";
+    wrap.appendChild(author);
+    if (meta.interactions) {
+      const counts = document.createElement("div");
+      counts.className = "counts";
+      [["like", "赞"], ["fav", "收藏"], ["forward", "转发"], ["comment", "评论"]].forEach(([key, label]) => {
+        const span = document.createElement("span");
+        span.className = "stat";
+        const strong = document.createElement("strong");
+        strong.textContent = String(meta.interactions[key] || 0);
+        span.appendChild(strong);
+        span.appendChild(document.createTextNode(label));
+        counts.appendChild(span);
+      });
+      wrap.appendChild(counts);
+    }
+    box.appendChild(wrap);
+  }
+
+  appendBar(box, extra);
+  if (extra && extra.text) {
+    const p = document.createElement("p");
+    p.className = extra.error ? "err" : "muted";
+    p.textContent = extra.text;
+    box.appendChild(p);
+  }
+  if (files.length) {
+    const names = {video: "下载视频", cover: "下载封面", image: "下载图片", audio: "下载音频"};
+    const actions = document.createElement("div");
+    actions.className = "file-actions";
+    files.forEach((file) => {
+      const link = document.createElement("a");
+      link.className = file.kind === "video" ? "button" : "button ghost";
+      link.href = fileHref(file);
+      link.download = file.name || "download";
+      link.textContent = names[file.kind] || ("下载 " + (file.name || "文件"));
+      actions.appendChild(link);
+      if (file.warning) {
+        const note = document.createElement("span");
+        note.className = "err";
+        note.textContent = file.warning;
+        actions.appendChild(note);
+      }
+    });
+    box.appendChild(actions);
+  }
+  (extra && extra.warnings || []).forEach((warning) => {
+    const p = document.createElement("p");
+    p.className = "err";
+    p.textContent = warning;
+    box.appendChild(p);
+  });
+}
+
+function appendBar(box, extra) {
+  if (!extra || !extra.total || extra.done == null || extra.files) return;
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const fill = document.createElement("div");
+  fill.style.width = Math.min(100, Math.round(extra.done * 100 / extra.total)) + "%";
+  bar.appendChild(fill);
+  box.appendChild(bar);
+}
+
+let qrGen = 0;
+
+function qrSrc(payload) {
+  const image = payload && payload.image;
+  return typeof image === "string" && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image) ? image : "";
+}
+
+function showQr(payload) {
+  const img = $("qr-img");
+  const box = $("qr-box");
+  const src = qrSrc(payload);
+  const status = payload && payload.status;
+  if (src) {
+    if (img.getAttribute("src") !== src) img.src = src;
+    box.classList.add("show");
+  } else if (status !== "starting" && status !== "waiting") {
+    img.removeAttribute("src");
+    box.classList.remove("show");
+  }
+  $("qr-msg").textContent = String((payload && payload.message) || "").replace(/data:image\/\S+/g, "").slice(0, 180);
+  $("qr-start").textContent = status === "starting" || status === "waiting" ? "刷新二维码" : "微信扫码登录";
+}
+
+async function beginQr(restart) {
+  qrGen += 1;
+  const gen = qrGen;
+  $("qr-start").disabled = true;
+  showQr({status: "starting", message: "正在打开登录二维码，请稍等"});
+  try {
+    const payload = await api("/api/login/qr", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(restart ? {restart: true} : {})
+    });
+    if (gen !== qrGen) return;
+    showQr(payload);
+    if (payload.status === "success") await refreshStatus();
+    else if (payload.status === "starting" || payload.status === "waiting") setTimeout(() => pollQr(gen), 800);
+  } catch (err) {
+    if (gen === qrGen) $("qr-msg").textContent = err.message;
+  } finally {
+    $("qr-start").disabled = false;
+  }
+}
+
+async function pollQr(gen) {
+  if (gen !== qrGen) return;
+  try {
+    const payload = await api("/api/login/qr");
+    if (gen !== qrGen) return;
+    showQr(payload);
+    if (payload.status === "success") {
+      await refreshStatus();
+      return;
+    }
+    if (payload.status === "error" || payload.status === "expired" || payload.status === "idle") return;
+    setTimeout(() => pollQr(gen), 1000);
+  } catch (err) {
+    if (gen === qrGen) $("qr-msg").textContent = err.message;
+  }
+}
+
+$("qr-start").addEventListener("click", () => beginQr(true));
+
+async function refreshStatus() {
+  try {
+    const status = await api("/api/status");
+    renderStatus(status);
+    if (status.download_dir) $("save-dir").textContent = "文件保存在 " + status.download_dir;
+    if (status.ready) showQr({status: "success", message: "已登录，登录态已保存"});
+    return status;
+  } catch (err) {
+    $("cookie-chip").textContent = "无法连接";
+    $("cookie-msg").textContent = err.message;
+    return null;
+  }
+}
+
+$("save-cookie").addEventListener("click", async () => {
+  $("save-cookie").disabled = true;
+  try {
+    const status = await api("/api/cookie", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({cookie: $("cookie").value})
+    });
+    $("cookie").value = "";
+    renderStatus(status);
+  } catch (err) {
+    $("cookie-msg").textContent = err.message;
+  } finally {
+    $("save-cookie").disabled = false;
+  }
+});
+
+$("clear-cookie").addEventListener("click", async () => {
+  try {
+    renderStatus(await api("/api/cookie", {method: "DELETE"}));
+    beginQr(true);
+  } catch (err) {
+    $("cookie-msg").textContent = err.message;
+  }
+});
+
+$("preview").addEventListener("click", async () => {
+  $("preview").disabled = true;
+  renderCard(null, {text: "正在解析…"});
+  try {
+    const meta = await api("/api/preview", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: $("link").value})
+    });
+    const hint = meta.has_video ? "已拿到视频地址，可以下载。" : (meta.image_count ? "这是图文，可以下载图片。" : "还没有可下载的媒体。");
+    renderCard(meta, {text: [hint, meta.notice].filter(Boolean).join(" ")});
+  } catch (err) {
+    renderCard(null, {text: err.message, error: true});
+  } finally {
+    $("preview").disabled = false;
+  }
+});
+
+async function poll(id) {
+  for (;;) {
+    const job = await api("/api/job?id=" + encodeURIComponent(id));
+    renderCard(job.meta, {
+      text: job.message,
+      error: job.status === "error",
+      files: job.result && job.result.files,
+      warnings: job.result && job.result.warnings,
+      done: job.bytes_done,
+      total: job.bytes_total
+    });
+    if (job.status === "done" || job.status === "error") return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+$("download").addEventListener("click", async () => {
+  $("download").disabled = true;
+  renderCard(null, {text: "正在开始…"});
+  try {
+    const started = await api("/api/download", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: $("link").value, quality: $("quality").value})
+    });
+    await poll(started.id);
+  } catch (err) {
+    renderCard(null, {text: err.message, error: true});
+  } finally {
+    $("download").disabled = false;
+  }
+});
+
+refreshStatus().then((status) => {
+  if (status && !status.ready) beginQr(false);
+});
+</script>
+</body>
+</html>
